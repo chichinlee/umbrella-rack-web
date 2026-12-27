@@ -19,26 +19,27 @@ h2{font-size:18px;margin:0 0 10px;line-height:1.45}.muted{color:#52706b;font-siz
 .status{display:flex;gap:12px;align-items:center}.mark{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;background:#e2eeea;color:#135446;font-weight:700;font-size:22px}
 .status[data-kind="valid"] .mark{background:#dbf3e4;color:#19643b}.status[data-kind="error"] .mark{background:#fbe5e0;color:#a03224}
 .status h2{margin:0 0 4px}.countdown{margin-top:14px;padding:12px;background:#ecf7f1;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-weight:600}
-.countdown strong{font-size:20px;font-variant-numeric:tabular-nums} [hidden]{display:none!important}
+.countdown strong{font-size:20px;font-variant-numeric:tabular-nums}[hidden]{display:none!important}
 label{display:block;margin:16px 0 8px;font-size:15px;font-weight:600}input{width:100%;padding:13px 12px;border-radius:8px;border:1px solid #a9bdb4;background:#fff;color:#122e2a}
 input:focus-visible,button:focus-visible{outline:3px solid #68b6a1;outline-offset:2px}
 .action{width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:8px;background:#176b57;color:white;font-weight:650;margin-top:12px}
 .action:disabled{cursor:not-allowed;background:#e4e9e6;color:#65756e}.secondary{background:#fff;color:#36554e;border:1px solid #ccdcd4}
 .secondary:disabled{background:#f4f6f4;color:#78857e;border-color:#e1e7e4}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}
-.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#f0f4f2;border:1px solid #e0e8e3;border-radius:9px;min-height:76px;color:#4a655c}
-.slot b{font-size:20px}.slot span{font-size:13px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#f0f4f2;border:1px solid #e0e8e3;border-radius:9px;min-height:94px;padding:8px 4px;color:#4a655c;text-align:center}
+.slot b{font-size:20px}.slot span{font-size:14px;line-height:1.35}.slot small{font-size:12px;line-height:1.35;color:#52706b}
+.slot[data-state="present"]{background:#eaf2fa;border-color:#b4cee2;color:#234d72}
+.slot[data-state="empty"]{background:#eff7f3;border-color:#bdd9cc;color:#275f50}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.indicator{padding:5px 8px;border:1px solid #d6e5db;border-radius:6px;background:#edf5ef;font-size:13px;white-space:nowrap;color:#316044}
 .foot{padding:0 4px;color:#52706b;font-size:13px;line-height:1.65}
-@media(max-width:360px){main{padding:18px 12px}.section{padding:16px}header{padding:20px 16px}}
+@media(max-width:360px){main{padding:18px 12px}.section{padding:16px}header{padding:20px 16px}h1{font-size:21px}}
 </style>
 </head>
 <body>
 <div class="shell">
 <header>
-  <div>
-    <div class="brand">校園智慧設備</div>
-    <h1>智慧防竊傘架</h1>
-  </div>
+  <div><div class="brand">校園智慧設備</div><h1>智慧防竊傘架</h1></div>
   <span class="device">設備 A001</span>
 </header>
 <main>
@@ -51,7 +52,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #68b6a1;outline-offse
   </section>
   <section class="section" id="manualPanel">
     <h2>手動驗證</h2>
-    <p class="muted">本機測試時，可貼上 Supabase 新取得的 32 字元權杖，或文字型 QR Code 的掃描內容。請勿輸入設備金鑰。</p>
+    <p class="muted">測試時，可貼上 Supabase 新取得的 32 字元權杖，或文字型 QR Code 內容。請勿輸入設備金鑰。</p>
     <form id="verifyForm" autocomplete="off">
       <label for="token">QR Code 權杖</label>
       <input id="token" type="password" placeholder="輸入或貼上權杖" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="80" required>
@@ -59,42 +60,98 @@ input:focus-visible,button:focus-visible{outline:3px solid #68b6a1;outline-offse
     </form>
   </section>
   <section class="section" aria-labelledby="slotHeading">
-    <h2 id="slotHeading">傘位狀態</h2>
-    <p class="muted">尚未連接傘位資料及實體鎖具。</p>
-    <div class="slots" aria-label="九個傘位，目前狀態未知">
-      <div class="slot"><b>01</b><span>待連接</span></div>
-      <div class="slot"><b>02</b><span>待連接</span></div>
-      <div class="slot"><b>03</b><span>待連接</span></div>
-      <div class="slot"><b>04</b><span>待連接</span></div>
-      <div class="slot"><b>05</b><span>待連接</span></div>
-      <div class="slot"><b>06</b><span>待連接</span></div>
-      <div class="slot"><b>07</b><span>待連接</span></div>
-      <div class="slot"><b>08</b><span>待連接</span></div>
-      <div class="slot"><b>09</b><span>待連接</span></div>
+    <div class="summary">
+      <h2 id="slotHeading" style="margin:0">傘位狀態</h2>
+      <span id="slotBadge" class="indicator" hidden>資料庫已連接</span>
     </div>
+    <p class="muted" id="slotSummary" style="margin-top:10px">驗證 QR Code 後載入傘位資料。</p>
+    <div class="slots" id="slots" aria-label="九個傘位">
+      <!-- 由程式建立 01～09 號傘位 -->
+    </div>
+    <p class="muted" id="slotNote" style="margin-top:14px" hidden>感測器狀態不代表可租借；開關鎖欄位為馬達指令回報，並非實際鎖定證明。</p>
     <button class="action" disabled>我要存傘（尚未啟用）</button>
     <button class="action secondary" disabled>我要取傘（尚未啟用）</button>
   </section>
-  <p class="foot">此版本僅驗證 QR Code 是否有效，不會開鎖，也不會建立存傘憑證。</p>
+  <p class="foot">此版本僅驗證 QR Code 並讀取傘位狀態，不會開鎖或建立存傘憑證。</p>
 </main>
 </div>
 <script>
 "use strict";
-
-// 使用此專案在先前 Supabase 畫面所顯示的公開 API 網域。
-// 如和 config.py 的 SUPABASE_HOST 不同，請先改成實際網域。
 const API = "https://apkiqpyqmfqrbjofleua.supabase.co/functions/v1/verify-qr";
 const DEVICE_ID = "A001";
 const $ = id => document.getElementById(id);
 let deadline = 0;
 let timer = null;
 let verifying = false;
+const cards = new Map();
+
+for (let i = 1; i <= 9; i++) {
+  const box = document.createElement("div");
+  box.className = "slot";
+  box.dataset.state = "unknown";
+  const number = document.createElement("b");
+  number.textContent = String(i).padStart(2, "0");
+  const label = document.createElement("span");
+  label.textContent = "待驗證";
+  const details = document.createElement("small");
+  details.textContent = "—";
+  box.append(number, label, details);
+  $("slots").appendChild(box);
+  cards.set(i, {box, label, details});
+}
 
 function display(kind, title, message) {
   $("status").dataset.kind = kind;
   $("statusIcon").textContent = kind === "valid" ? "✓" : kind === "error" ? "!" : "…";
   $("statusTitle").textContent = title;
   $("statusMessage").textContent = message;
+}
+
+function resetSlots(message = "驗證 QR Code 後載入傘位資料。") {
+  $("slotBadge").hidden = true;
+  $("slotNote").hidden = true;
+  $("slotSummary").textContent = message;
+  for (const {box, label, details} of cards.values()) {
+    box.dataset.state = "unknown";
+    label.textContent = "待驗證";
+    details.textContent = "—";
+  }
+}
+
+function showSlots(slots) {
+  if (!Array.isArray(slots) || slots.length !== 9 ||
+      new Set(slots.map(s => s?.slot_no)).size !== 9 ||
+      slots.some(s => !Number.isInteger(s?.slot_no) || !cards.has(s.slot_no))) {
+    resetSlots("尚未取得完整的九個傘位資料，請確認 verify-qr 已更新。");
+    return;
+  }
+  $("slotBadge").hidden = false;
+  $("slotNote").hidden = false;
+  let fresh = 0;
+  for (const slot of slots) {
+    const {box, label, details} = cards.get(slot.slot_no);
+    box.dataset.state = "unknown";
+    if (slot.report_status !== "fresh") {
+      label.textContent = slot.report_status === "stale" ? "回報已過期" : "尚未回報";
+      details.textContent = "鎖具狀態未知";
+      continue;
+    }
+    fresh++;
+    if (slot.sensor_state === "present") {
+      box.dataset.state = "present";
+      label.textContent = "偵測到雨傘";
+    } else if (slot.sensor_state === "empty") {
+      box.dataset.state = "empty";
+      label.textContent = "未偵測到雨傘";
+    } else {
+      label.textContent = "感測狀態未知";
+    }
+    details.textContent = slot.commanded_lock_state === "locked" ? "關鎖指令已回報" :
+      slot.commanded_lock_state === "unlocked" ? "開鎖指令已回報" : "鎖具狀態未知";
+  }
+  $("slotSummary").textContent = fresh === 0
+    ? "已讀取 9 個傘位，等待 ESP32 感測器回報。"
+    : "已讀取 9 個傘位；近期回報 " + fresh + " / 9（掃碼時的狀態）。";
 }
 
 function stopCountdown() {
@@ -109,6 +166,7 @@ function tick() {
   if (ms <= 0) {
     stopCountdown();
     display("error", "QR Code 已逾時", "請重新按下傘架按鈕，取得新的 QR Code。");
+    resetSlots("驗證已到期，重新掃碼可取得最新狀態。");
     $("manualPanel").hidden = false;
     return;
   }
@@ -118,14 +176,15 @@ function tick() {
 function parseToken(input) {
   const value = input.trim();
   const match = /^UMBRELLA:([A-Z0-9]+):([0-9a-f]{32})$/i.exec(value);
-  if (match) return { device_id: match[1].toUpperCase(), token: match[2].toLowerCase() };
-  if (/^[0-9a-f]{32}$/i.test(value)) return { device_id: DEVICE_ID, token: value.toLowerCase() };
+  if (match) return {device_id: match[1].toUpperCase(), token: match[2].toLowerCase()};
+  if (/^[0-9a-f]{32}$/i.test(value)) return {device_id: DEVICE_ID, token: value.toLowerCase()};
   throw new Error("請輸入有效的 32 字元權杖或文字型 QR Code。");
 }
 
 async function verify(device_id, token) {
   if (verifying) return;
   stopCountdown();
+  resetSlots();
   if (device_id !== DEVICE_ID || !/^[0-9a-f]{32}$/.test(token)) {
     display("error", "QR Code 格式不符", "請使用 A001 傘架所產生的有效 QR Code。");
     return;
@@ -157,7 +216,7 @@ async function verify(device_id, token) {
       return;
     }
     if (!res.ok || data.success !== true || data.device_id !== DEVICE_ID) {
-      display("error", "驗證服務暫時無法使用", "請確認 verify-qr 已正確部署，再重新取得 QR Code。");
+      display("error", "驗證服務暫時無法使用", "請確認 verify-qr 已部署且九筆傘位資料均存在。");
       return;
     }
     const remaining = Math.min(60000, Number(data.remaining_ms)) - (performance.now() - started);
@@ -166,6 +225,7 @@ async function verify(device_id, token) {
       return;
     }
     display("valid", "QR Code 驗證成功", "本次 QR Code 有效；尚未驗證存傘者的身分。");
+    showSlots(data.slots);
     deadline = performance.now() + remaining;
     $("countdown").hidden = false;
     $("manualPanel").hidden = true;
@@ -177,7 +237,7 @@ async function verify(device_id, token) {
     clearTimeout(timeout);
     verifying = false;
     $("verifyButton").disabled = false;
-    token = ""; // 不將權杖存入 localStorage、Cookie 或歷史紀錄。
+    token = "";
   }
 }
 
@@ -186,13 +246,11 @@ $("verifyForm").addEventListener("submit", e => {
   try {
     const p = parseToken($("token").value);
     verify(p.device_id, p.token);
-  } catch(e) {
+  } catch (e) {
     display("error", "格式錯誤", e.message);
   }
 });
 
-// 正式網站將從 QR Code 網址的 #device_id=...&token=... 自動取得驗證資料。
-// 讀取後，嘗試移除網址 fragment，避免權杖留在可分享的網址中。
 if (location.hash.length > 1) {
   const params = new URLSearchParams(location.hash.slice(1));
   const device_id = params.get("device_id") || "";
