@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#123b36">
-<title>智慧防竊傘架｜手機驗證</title>
+<title>智慧防竊傘架｜存取傘</title>
 <style>
 :root{color-scheme:light;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;background:#edf2f0;color:#122e2a;font-size:16px}
 *{box-sizing:border-box}body{margin:0;min-height:100vh}button,input{font:inherit}button{cursor:pointer}
@@ -34,6 +34,50 @@ input:focus-visible,button:focus-visible{outline:3px solid #68b6a1;outline-offse
 .indicator{padding:5px 8px;border:1px solid #d6e5db;border-radius:6px;background:#edf5ef;font-size:13px;white-space:nowrap;color:#316044}
 .foot{padding:0 4px;color:#52706b;font-size:13px;line-height:1.65}
 @media(max-width:360px){main{padding:18px 12px}.section{padding:16px}header{padding:20px 16px}h1{font-size:21px}}
+
+.slot{width:100%;font:inherit;cursor:pointer;min-height:110px}
+.slot:disabled{cursor:default;opacity:1}
+.slot[data-state="available"]{background:#eff8f2;border-color:#a7cfb4;color:#245c3c}
+.slot[data-state="occupied"]{background:#edf1f5;border-color:#c6d0db;color:#3d5267}
+.slot[data-state="reserved"]{background:#fff4df;border-color:#e8c988;color:#765310}
+.slot[data-state="error"]{background:#fbe9e4;border-color:#e6b9ae;color:#8a3020}
+.slot[aria-pressed="true"]{outline:3px solid #176b57;outline-offset:1px;background:#dcefe4}
+.slot:disabled[aria-pressed="false"]{filter:saturate(.75)}
+.notice{padding:12px;border-radius:8px;background:#f1f5f2;color:#34554b;font-size:14px;line-height:1.6;margin:12px 0 0;overflow-wrap:anywhere}
+.notice[data-kind="error"]{background:#fbe9e4;color:#8a3020}
+.notice[data-kind="success"]{background:#e5f4e8;color:#21603b}
+.session-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.session-option{border:1px solid #d6e4da;border-radius:9px;background:#f7faf8;color:#25463f;text-align:left;min-height:48px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px}
+.session-option[aria-pressed="true"]{border-color:#176b57;background:#e7f3eb;box-shadow:inset 0 0 0 1px #176b57}
+.session-option span{font-size:13px;align-self:center}
+.session-card{margin-top:14px;padding:14px;border-radius:10px;background:#f1f6f3;border:1px solid #dce9df}
+.session-card h3{font-size:19px;margin:0 0 8px}
+.session-card p{margin:0 0 8px;line-height:1.6}
+.small-action{font:inherit;font-size:14px;color:#176b57;background:transparent;border:0;min-height:40px;padding:5px 0;text-decoration:underline;cursor:pointer}
+.small-action:disabled{color:#73847c;cursor:default}
+.row-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row-actions .small-action{margin-left:auto}
+.safety{font-size:13px;color:#52706b;line-height:1.6;margin-top:12px}
+@media(prefers-color-scheme:dark){
+:root{color-scheme:dark;background:#101915;color:#e1f0e7}
+.shell{background:#111a16}.section{background:#18221d;border-color:#384b40}
+header{background:#123b36}.muted,.foot,.safety{color:#b1c4b8}
+input{background:#17221c;border-color:#547065;color:#e2eee6}
+.countdown,.indicator,.notice,.session-card{background:#20372a;color:#cfebd8;border-color:#395c47}
+.notice[data-kind="error"]{background:#40241e;color:#ffc2b6}
+.notice[data-kind="success"]{background:#21392a;color:#bdebc9}
+.action{background:#238166;color:#fff}.action:disabled,.secondary:disabled{background:#26332b;color:#a4b3a8;border-color:#3b4c42}
+.secondary,.session-option{background:#202c24;color:#d2e2d7;border-color:#405a49}
+.session-option[aria-pressed="true"]{background:#244631;border-color:#7ebf92;box-shadow:inset 0 0 0 1px #7ebf92}
+.small-action{color:#a0d7b0}
+.slot{background:#202b25;border-color:#405347;color:#bfd2c4}
+.slot small{color:inherit}
+.slot[data-state="available"]{background:#213c2c;border-color:#5f9b73;color:#c1eed0}
+.slot[data-state="occupied"]{background:#27343f;border-color:#536a80;color:#d0dfed}
+.slot[data-state="reserved"]{background:#42361d;border-color:#9c8149;color:#f4dfac}
+.slot[data-state="error"]{background:#412721;border-color:#905c50;color:#f4b5a8}
+.slot[aria-pressed="true"]{outline-color:#9ce0b2;background:#315b3f}
+}
 </style>
 </head>
 <body>
@@ -43,222 +87,413 @@ input:focus-visible,button:focus-visible{outline:3px solid #68b6a1;outline-offse
   <span class="device">設備 A001</span>
 </header>
 <main>
+  <section class="section" id="myPanel" aria-labelledby="myHeading">
+    <div class="summary"><h2 id="myHeading" style="margin:0">我的雨傘</h2><span class="indicator" id="myCount">0 筆</span></div>
+    <p class="muted" id="myEmpty" style="margin-top:10px">尚無存傘紀錄。掃描傘架上的 QR Code 即可開始。</p>
+    <div id="sessionList" class="session-list"></div>
+    <div id="sessionCard" class="session-card" hidden>
+      <h3 id="sessionTitle">正在查詢</h3><p id="sessionText" role="status" aria-live="polite"></p>
+      <p class="muted" id="sessionUpdated"></p>
+      <button class="action" id="closeButton" hidden disabled>確認上鎖</button>
+      <button class="action" id="retrieveButton" hidden disabled>我要取傘</button>
+      <button class="action secondary" id="forgetButton" hidden disabled>清除已完成紀錄</button>
+      <div class="row-actions"><button class="small-action" id="refreshSession">重新查詢狀態</button></div>
+    </div>
+    <p class="notice" id="sessionNotice" role="status" hidden></p>
+    <p class="safety">存傘憑證保留在本手機及瀏覽器，取傘時請使用同一瀏覽器及同一網址。不要使用無痕模式或清除網站資料。</p>
+  </section>
   <section class="section">
     <div class="status" id="status" data-kind="waiting" role="status" aria-live="polite">
       <span class="mark" id="statusIcon" aria-hidden="true">?</span>
-      <div><h2 id="statusTitle">等待 QR Code 驗證</h2><p class="muted" id="statusMessage">掃描傘架的動態 QR Code，或在測試階段輸入權杖。</p></div>
+      <div><h2 id="statusTitle">等待 QR Code 驗證</h2><p class="muted" id="statusMessage">要存傘時，請先按下傘架的按鈕並掃描動態 QR Code。</p></div>
     </div>
     <div class="countdown" id="countdown" hidden><span>權杖剩餘有效時間</span><strong id="seconds">—</strong></div>
-  </section>
-  <section class="section" id="manualPanel">
-    <h2>手動驗證</h2>
-    <p class="muted">測試時，可貼上 Supabase 新取得的 32 字元權杖，或文字型 QR Code 內容。請勿輸入設備金鑰。</p>
-    <form id="verifyForm" autocomplete="off">
-      <label for="token">QR Code 權杖</label>
-      <input id="token" type="password" placeholder="輸入或貼上權杖" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="80" required>
-      <button class="action" type="submit" id="verifyButton">驗證 QR Code</button>
-    </form>
+    <button type="button" class="small-action" id="manualToggle" aria-expanded="false">手動輸入 QR 權杖（測試）</button>
+    <div id="manualPanel" hidden>
+      <form id="verifyForm" autocomplete="off">
+        <label for="token">QR Code 權杖</label>
+        <input id="token" type="password" placeholder="貼上權杖或 QR Code 內容" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="512" required>
+        <button class="action" type="submit" id="verifyButton">驗證 QR Code</button>
+      </form>
+      <p class="safety">勿輸入裝置金鑰或手機存傘憑證。</p>
+    </div>
   </section>
   <section class="section" aria-labelledby="slotHeading">
-    <div class="summary">
-      <h2 id="slotHeading" style="margin:0">傘位狀態</h2>
-      <span id="slotBadge" class="indicator" hidden>資料庫已連接</span>
-    </div>
+    <div class="summary"><h2 id="slotHeading" style="margin:0">選擇傘位</h2><span id="slotBadge" class="indicator" hidden></span></div>
     <p class="muted" id="slotSummary" style="margin-top:10px">驗證 QR Code 後載入傘位資料。</p>
-    <div class="slots" id="slots" aria-label="九個傘位">
-      <!-- 由程式建立 01～09 號傘位 -->
-    </div>
-    <p class="muted" id="slotNote" style="margin-top:14px" hidden>感測器狀態不代表可租借；開關鎖欄位為馬達指令回報，並非實際鎖定證明。</p>
-    <button class="action" disabled>我要存傘（尚未啟用）</button>
-    <button class="action secondary" disabled>我要取傘（尚未啟用）</button>
+    <div class="slots" id="slots" aria-label="九個傘位"></div>
+    <p class="notice" id="openNotice" hidden role="status"></p>
+    <button class="action" id="openButton" disabled>請先掃碼及選擇傘位</button>
+    <button class="action secondary" id="refreshSlots" disabled>重新讀取傘位</button>
+    <p class="safety">目前採手動確認模式。放好或取出雨傘後，可由手機或傘架按鈕上鎖。60 秒僅為 QR Code 有效時間，不會自動關鎖。傘位使用狀態來自資料庫，尚無實體鎖定或感測器確認。</p>
   </section>
-  <p class="foot">此版本僅驗證 QR Code 並讀取傘位狀態，不會開鎖或建立存傘憑證。</p>
+  <p class="foot">智慧防竊傘架｜手機操作版</p>
 </main>
 </div>
 <script>
 "use strict";
-const API = "https://apkiqpyqmfqrbjofleua.supabase.co/functions/v1/verify-qr";
+const API = "https://apkiqpyqmfqrbjofleua.supabase.co/functions/v1/";
 const DEVICE_ID = "A001";
+const PREFIX = "umbrella-rack:A001:v3:session:";
+const UNKNOWN_OPEN = "umbrella-rack:A001:v3:open-unconfirmed";
 const $ = id => document.getElementById(id);
-let deadline = 0;
-let timer = null;
-let verifying = false;
-const cards = new Map();
+const statuses = {
+  opening: ["正在開鎖", "開鎖指令已建立，等待 ESP32 執行及回報。"],
+  waiting_store: ["請放入雨傘", "開鎖指令已回報。放好雨傘後，請使用下方按鈕或傘架實體按鈕確認上鎖。"],
+  closing_store: ["正在上鎖", "已送出存傘上鎖指令，等待 ESP32 回報。"],
+  stored: ["存傘完成", "上鎖指令已回報。日後可於此頁申請取傘。"],
+  retrieving: ["正在開鎖取傘", "取傘指令已建立，等待 ESP32 回報。"],
+  waiting_retrieve: ["請取出雨傘", "開鎖指令已回報。取出雨傘後，請使用手機或傘架按鈕確認上鎖。"],
+  closing_retrieve: ["正在上鎖", "已送出取傘後上鎖指令，等待 ESP32 回報。"],
+  completed: ["取傘完成", "上鎖指令已回報，本次存取傘操作已結束。"],
+  cancelled: ["操作已取消", "請確認傘架實際狀態。"],
+  error: ["傘架操作異常", "請停止操作並聯絡管理人員確認實體鎖具。"]
+};
+const slotLabels = {available:"可使用",reserved:"操作中",occupied:"已存傘",error:"異常",unknown:"狀態未知"};
+const knownCredential = /^[0-9a-f]{64}$/;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const cards = new Map(), records = new Map();
+let qrToken = "", qrDeadline = 0, selectedSlot = null, slots = [], deviceBusy = true;
+let verifying = false, writing = false, querying = false, storageOK = false, unknownOpen = false;
+let selectedSession = null, live = null, liveAt = 0, liveWall = 0, pollTimer = null;
+let sessionGeneration = 0;
 
-for (let i = 1; i <= 9; i++) {
-  const box = document.createElement("div");
-  box.className = "slot";
-  box.dataset.state = "unknown";
-  const number = document.createElement("b");
-  number.textContent = String(i).padStart(2, "0");
-  const label = document.createElement("span");
-  label.textContent = "待驗證";
-  const details = document.createElement("small");
-  details.textContent = "—";
-  box.append(number, label, details);
-  $("slots").appendChild(box);
-  cards.set(i, {box, label, details});
+function notice(id, text, kind = "") {
+  const el = $(id);
+  el.textContent = text || "";
+  el.dataset.kind = kind;
+  el.hidden = !text;
 }
-
 function display(kind, title, message) {
   $("status").dataset.kind = kind;
   $("statusIcon").textContent = kind === "valid" ? "✓" : kind === "error" ? "!" : "…";
   $("statusTitle").textContent = title;
   $("statusMessage").textContent = message;
 }
-
-function resetSlots(message = "驗證 QR Code 後載入傘位資料。") {
-  $("slotBadge").hidden = true;
-  $("slotNote").hidden = true;
-  $("slotSummary").textContent = message;
-  for (const {box, label, details} of cards.values()) {
-    box.dataset.state = "unknown";
-    label.textContent = "待驗證";
-    details.textContent = "—";
-  }
+function storageProbe() {
+  try {localStorage.setItem(PREFIX+"probe","1");localStorage.removeItem(PREFIX+"probe");return true;}
+  catch {return false;}
 }
-
-function showSlots(slots) {
-  if (!Array.isArray(slots) || slots.length !== 9 ||
-      new Set(slots.map(s => s?.slot_no)).size !== 9 ||
-      slots.some(s => !Number.isInteger(s?.slot_no) || !cards.has(s.slot_no))) {
-    resetSlots("尚未取得完整的九個傘位資料，請確認 verify-qr 已更新。");
-    return;
-  }
-  $("slotBadge").hidden = false;
-  $("slotNote").hidden = false;
-  let fresh = 0;
-  for (const slot of slots) {
-    const {box, label, details} = cards.get(slot.slot_no);
-    box.dataset.state = "unknown";
-    if (slot.report_status !== "fresh") {
-      label.textContent = slot.report_status === "stale" ? "回報已過期" : "尚未回報";
-      details.textContent = "鎖具狀態未知";
-      continue;
+function validRecord(r) {
+  return r && uuid.test(r.session_id) && knownCredential.test(r.credential) &&
+    Number.isInteger(r.slot_no) && r.slot_no >= 1 && r.slot_no <= 9;
+}
+function loadRecords() {
+  storageOK = storageProbe();
+  if (!storageOK) return;
+  try {
+    unknownOpen = localStorage.getItem(UNKNOWN_OPEN) === "1";
+    for (let i=0;i<localStorage.length;i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(PREFIX)) continue;
+      try {
+        const r = JSON.parse(localStorage.getItem(key));
+        if (validRecord(r) && key === PREFIX+r.session_id) records.set(r.session_id,r);
+      } catch {}
     }
-    fresh++;
-    if (slot.sensor_state === "present") {
-      box.dataset.state = "present";
-      label.textContent = "偵測到雨傘";
-    } else if (slot.sensor_state === "empty") {
-      box.dataset.state = "empty";
-      label.textContent = "未偵測到雨傘";
-    } else {
-      label.textContent = "感測狀態未知";
-    }
-    details.textContent = slot.commanded_lock_state === "locked" ? "關鎖指令已回報" :
-      slot.commanded_lock_state === "unlocked" ? "開鎖指令已回報" : "鎖具狀態未知";
-  }
-  $("slotSummary").textContent = fresh === 0
-    ? "已讀取 9 個傘位，等待 ESP32 感測器回報。"
-    : "已讀取 9 個傘位；近期回報 " + fresh + " / 9（掃碼時的狀態）。";
+  } catch {storageOK = false;}
 }
-
-function stopCountdown() {
-  if (timer !== null) clearInterval(timer);
-  timer = null;
-  deadline = 0;
-  $("countdown").hidden = true;
+function saveRecord(r) {
+  records.set(r.session_id,r);
+  try {localStorage.setItem(PREFIX+r.session_id,JSON.stringify(r));return true;}
+  catch {storageOK = false;return false;}
 }
-
-function tick() {
-  const ms = deadline - performance.now();
-  if (ms <= 0) {
-    stopCountdown();
-    display("error", "QR Code 已逾時", "請重新按下傘架按鈕，取得新的 QR Code。");
-    resetSlots("驗證已到期，重新掃碼可取得最新狀態。");
-    $("manualPanel").hidden = false;
-    return;
-  }
-  $("seconds").textContent = Math.ceil(ms / 1000) + " 秒";
+function setUnknownOpen(value) {
+  unknownOpen=value;
+  try {if(value)localStorage.setItem(UNKNOWN_OPEN,"1");else localStorage.removeItem(UNKNOWN_OPEN);}
+  catch {storageOK=false;}
 }
-
-function parseToken(input) {
-  const value = input.trim();
-  const match = /^UMBRELLA:([A-Z0-9]+):([0-9a-f]{32})$/i.exec(value);
-  if (match) return {device_id: match[1].toUpperCase(), token: match[2].toLowerCase()};
-  if (/^[0-9a-f]{32}$/i.test(value)) return {device_id: DEVICE_ID, token: value.toLowerCase()};
-  throw new Error("請輸入有效的 32 字元權杖或文字型 QR Code。");
+function errorText(e) {
+  const raw = e && e.code ? e.code : "";
+  const key = String(raw).toUpperCase().replace(/\s+/g,"_");
+  return ({
+    DEVICE_BUSY:"傘架正在處理其他操作，請稍後重新查詢。",
+    SLOT_UNAVAILABLE:"傘位目前無法使用，請重新掃碼或讀取傘位。",
+    SLOT_NOT_FOUND:"找不到這個傘位。",
+    INVALID_OR_EXPIRED_QR:"QR Code 已失效或已被使用，請重新掃碼。",
+    INVALID_OR_EXPIRED_QR_CODE:"QR Code 已失效或已被使用，請重新掃碼。",
+    INVALID_CREDENTIAL:"存傘憑證無效，請聯絡管理人員。",
+    INVALID_SESSION_OR_CREDENTIAL:"存傘紀錄或憑證無效，請聯絡管理人員。",
+    SESSION_NOT_FOUND:"找不到存傘紀錄，請聯絡管理人員。",
+    INVALID_SESSION_STATE:"操作狀態已改變，請重新查詢。",
+    RECOVERY_REQUIRED:"傘架需要管理人員處理，請暫停操作。",
+    NETWORK:"連線中斷或逾時，請確認網路。",
+    RESPONSE:"服務回應異常，請稍後查詢。"
+  })[key] || "服務暫時無法完成操作"+(e?.status?"（HTTP "+e.status+"）":"")+"，請重新查詢或聯絡管理人員。";
 }
-
-async function verify(device_id, token) {
-  if (verifying) return;
-  stopCountdown();
-  resetSlots();
-  if (device_id !== DEVICE_ID || !/^[0-9a-f]{32}$/.test(token)) {
-    display("error", "QR Code 格式不符", "請使用 A001 傘架所產生的有效 QR Code。");
-    return;
-  }
-
-  verifying = true;
-  $("verifyButton").disabled = true;
-  $("token").value = "";
-  display("waiting", "正在驗證", "正在查詢 Supabase，請稍候。");
-
+async function api(name,body) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  const started = performance.now();
-
+  const timeout = setTimeout(()=>controller.abort(),15000);
   try {
-    const res = await fetch(API, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({device_id, token}),
-      credentials: "omit",
-      cache: "no-store",
-      referrerPolicy: "no-referrer",
-      signal: controller.signal
-    });
-    const data = await res.json().catch(() => ({}));
-
-    if (res.status === 410 || res.status === 400) {
-      display("error", "QR Code 無效或已逾時", "請重新按下傘架按鈕後再掃碼。");
-      return;
+    let res, data;
+    try {
+      res = await fetch(API+name,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({device_id:DEVICE_ID,...body}),
+        credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal
+      });
+    } catch {throw Object.assign(new Error("Network"),{code:"NETWORK",ambiguous:true});}
+    try {data=await res.json();}
+    catch {throw Object.assign(new Error("Response"),{code:"RESPONSE",status:res.status,ambiguous:true});}
+    if (!res.ok || data?.success!==true) {
+      throw Object.assign(new Error("API rejected"),{
+        code:typeof data?.error === "string"?data.error:"RESPONSE",
+        status:res.status,ambiguous:res.status>=500 || res.status===408 || res.status===429 || res.ok
+      });
     }
-    if (!res.ok || data.success !== true || data.device_id !== DEVICE_ID) {
-      display("error", "驗證服務暫時無法使用", "請確認 verify-qr 已部署且九筆傘位資料均存在。");
-      return;
+    return data;
+  } finally {clearTimeout(timeout);}
+}
+for(let i=1;i<=9;i++){
+  const box=document.createElement("button");
+  box.type="button";box.className="slot";box.disabled=true;box.dataset.state="unknown";
+  box.setAttribute("aria-pressed","false");
+  const number=document.createElement("b"),label=document.createElement("span"),details=document.createElement("small");
+  number.textContent=String(i).padStart(2,"0");label.textContent="待驗證";details.textContent="—";
+  box.append(number,label,details);$("slots").appendChild(box);
+  cards.set(i,{box,label,details});
+  box.addEventListener("click",()=>{if(!box.disabled){selectedSlot=i;renderSlots();}});
+}
+function qrValid(){return qrToken!=="" && performance.now()<qrDeadline;}
+function resetQr(title,msg,kind="waiting"){
+  qrToken="";qrDeadline=0;selectedSlot=null;slots=[];deviceBusy=true;
+  $("countdown").hidden=true;display(kind,title,msg);renderSlots();
+}
+function ticking(){
+  if(qrToken && !qrValid() && !writing && !verifying){
+    resetQr("QR Code 已逾時","如需存傘，請重新按下傘架按鈕並掃碼。","error");
+  }
+  if(qrValid())$("seconds").textContent=Math.ceil((qrDeadline-performance.now())/1000)+" 秒";
+  renderActions();
+}
+function renderSlots(){
+  const enabled=qrValid()&&!deviceBusy&&!writing&&!verifying&&!unknownOpen&&storageOK;
+  for(const [n,{box,label,details}] of cards){
+    const s=slots.find(x=>x.slot_no===n);
+    box.dataset.state=s && Object.hasOwn(slotLabels,s.usage_status)?s.usage_status:"unknown";
+    label.textContent=s?slotLabels[box.dataset.state]:"待驗證";
+    details.textContent=!s?"—":s.report_status!=="fresh"?"尚無近期回報":
+      s.commanded_lock_state==="locked"?"上鎖指令已回報":
+      s.commanded_lock_state==="unlocked"?"開鎖指令已回報":"鎖具狀態未知";
+    box.disabled=!(enabled&&s?.can_select===true&&s.usage_status==="available");
+    box.setAttribute("aria-pressed",String(n===selectedSlot));
+  }
+  $("slotBadge").hidden=slots.length!==9;
+  if(slots.length===9){
+    const count=slots.filter(s=>s.can_select===true&&s.usage_status==="available").length;
+    $("slotBadge").textContent=deviceBusy?"設備忙碌":count+" / 9 可選";
+    $("slotSummary").textContent=deviceBusy?"傘架目前忙碌或需復原，暫不可選擇。":"已取得 9 個傘位狀態（最近一次查詢）。請選擇可使用的傘位。";
+  } else $("slotSummary").textContent="驗證 QR Code 後載入傘位資料。";
+  renderActions();
+}
+function renderActions(){
+  const slot=slots.find(s=>s.slot_no===selectedSlot);
+  const canOpen=qrValid()&&!deviceBusy&&!writing&&!verifying&&!unknownOpen&&storageOK&&slot?.can_select===true&&slot.usage_status==="available";
+  $("openButton").disabled=!canOpen;
+  $("openButton").textContent=writing?"處理中，請稍候":selectedSlot?"存傘：開啟 "+String(selectedSlot).padStart(2,"0")+" 號傘位":"請先掃碼及選擇傘位";
+  $("refreshSlots").disabled=!qrValid()||writing||verifying;
+  $("verifyButton").disabled=writing||verifying;
+  const fresh=live&&performance.now()-liveAt<12000;
+  $("closeButton").disabled=writing||!fresh||live.can_close!==true;
+  $("retrieveButton").disabled=writing||!fresh||live.can_retrieve!==true;
+  $("forgetButton").disabled=writing||!fresh||!["completed","cancelled"].includes(live.status);
+  $("refreshSession").disabled=writing||querying||!selectedSession;
+}
+function parseToken(input){
+  const v=input.trim();
+  const match=/^UMBRELLA:([A-Z0-9]+):([0-9a-f]{32})$/i.exec(v);
+  if(match)return {device_id:match[1].toUpperCase(),token:match[2].toLowerCase()};
+  if(/^[0-9a-f]{32}$/i.test(v))return {device_id:DEVICE_ID,token:v.toLowerCase()};
+  const u=new URL(v);
+  const p=new URLSearchParams(u.hash.slice(1));
+  return {device_id:p.get("device_id")||u.searchParams.get("device_id"),token:p.get("token")||u.searchParams.get("token")};
+}
+async function verify(device_id,token){
+  if(verifying||writing)return;
+  if(device_id!==DEVICE_ID||typeof token!=="string"||!(/^[0-9a-f]{32}$/i.test(token))){
+    display("error","QR Code 格式不符","請使用設備 A001 的有效 QR Code。");return;
+  }
+  token=token.toLowerCase();verifying=true;
+  resetQr("正在驗證","正在查詢 Supabase，請稍候。");$("token").value="";
+  if(!unknownOpen&&storageOK)notice("openNotice","");
+  const start=performance.now();
+  try {
+    const data=await api("verify-qr",{token});
+    const ss=data.slots;
+    if(data.device_id!==DEVICE_ID||!Array.isArray(ss)||ss.length!==9||
+      new Set(ss.map(s=>s?.slot_no)).size!==9||ss.some(s=>!Number.isInteger(s?.slot_no)||!cards.has(s.slot_no)||typeof s.can_select!=="boolean")||
+      typeof data.device_busy!=="boolean"||data.lock_mode!=="manual"){
+      throw Object.assign(new Error("Invalid slots"),{code:"RESPONSE"});
     }
-    const remaining = Math.min(60000, Number(data.remaining_ms)) - (performance.now() - started);
-    if (!Number.isFinite(remaining) || remaining <= 0) {
-      display("error", "QR Code 已逾時", "請重新取得 QR Code。");
-      return;
+    const remaining=Math.min(60000,Number(data.remaining_ms))-(performance.now()-start);
+    if(!Number.isFinite(remaining)||remaining<=0){
+      resetQr("QR Code 已逾時","請重新取得 QR Code。","error");return;
     }
-    display("valid", "QR Code 驗證成功", "本次 QR Code 有效；尚未驗證存傘者的身分。");
-    showSlots(data.slots);
-    deadline = performance.now() + remaining;
-    $("countdown").hidden = false;
-    $("manualPanel").hidden = true;
-    tick();
-    if (deadline > 0) timer = setInterval(tick, 250);
-  } catch {
-    display("error", "無法連上驗證服務", "請確認網路、API 網址及 Supabase 跨來源設定。");
-  } finally {
-    clearTimeout(timeout);
-    verifying = false;
-    $("verifyButton").disabled = false;
-    token = "";
+    qrToken=token;qrDeadline=performance.now()+remaining;slots=ss;deviceBusy=data.device_busy||data.recovery_required===true;
+    display("valid","QR Code 驗證成功","請選擇可使用的傘位並確認存傘。");
+    $("countdown").hidden=false;$("manualPanel").hidden=true;$("manualToggle").setAttribute("aria-expanded","false");
+    ticking();
+  }catch(e){
+    resetQr("QR Code 驗證失敗",e.status===410||e.status===400?"請重新按下傘架按鈕並掃碼。":errorText(e),"error");
+  }finally{verifying=false;renderSlots();}
+}
+function recordLabel(r){return statuses[r.status]?.[0]||"待查詢";}
+function renderList(){
+  $("sessionList").replaceChildren();
+  const rs=[...records.values()].sort((a,b)=>b.created-a.created);
+  $("myCount").textContent=rs.length+" 筆";$("myEmpty").hidden=rs.length>0;
+  for(const r of rs){
+    const b=document.createElement("button");b.type="button";b.className="session-option";
+    b.setAttribute("aria-pressed",String(r.session_id===selectedSession));b.disabled=writing;
+    const strong=document.createElement("strong"),span=document.createElement("span");
+    strong.textContent=String(r.slot_no).padStart(2,"0")+" 號傘位";span.textContent=recordLabel(r);
+    b.append(strong,span);b.addEventListener("click",()=>selectSession(r.session_id));$("sessionList").append(b);
   }
 }
-
-$("verifyForm").addEventListener("submit", e => {
+function renderSession(){
+  const r=records.get(selectedSession);
+  $("sessionCard").hidden=!r;
+  if(!r){renderActions();return;}
+  const status=live?.status||r.status||"";
+  const copy=statuses[status]||["正在查詢操作","請等待雲端回應。"];
+  $("sessionTitle").textContent=String(r.slot_no).padStart(2,"0")+" 號｜"+copy[0];
+  $("sessionText").textContent=copy[1]+(live&&["stored","completed"].includes(status)&&["phone","button"].includes(live.closed_by)?" 上鎖來源："+(live.closed_by==="phone"?"手機":"傘架按鈕")+"。":"");
+  $("sessionUpdated").textContent=live?"最近查詢："+new Date(liveWall).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"等待最新雲端狀態，暫時不可操作。";
+  $("closeButton").hidden=!(live?.can_close===true);
+  $("closeButton").textContent=status==="waiting_retrieve"?"雨傘已取出，確認上鎖":"雨傘已放好，確認上鎖";
+  $("retrieveButton").hidden=!(live?.can_retrieve===true);
+  $("forgetButton").hidden=!["completed","cancelled"].includes(live?.status);
+  renderActions();
+}
+function selectSession(id){
+  if(writing||!records.has(id))return;
+  selectedSession=id;live=null;liveAt=0;sessionGeneration++;
+  notice("sessionNotice",storageOK?"":"瀏覽器無法保存憑證，請勿關閉此頁並聯絡管理人員。",storageOK?"":"error");
+  renderList();renderSession();schedulePoll(0);
+}
+function schedulePoll(delay){
+  clearTimeout(pollTimer);
+  if(selectedSession&&!document.hidden)pollTimer=setTimeout(refreshSession,delay);
+}
+async function refreshSession(){
+  if(querying||writing||!selectedSession||document.hidden){schedulePoll(1000);return;}
+  const id=selectedSession,r=records.get(id),gen=sessionGeneration;
+  if(!r)return;
+  querying=true;renderActions();
+  let next=3000;
+  try{
+    const d=await api("get-session",{session_id:id,credential:r.credential});
+    if(gen!==sessionGeneration)return;
+    if(d.device_id!==DEVICE_ID||d.session_id!==id||d.slot_no!==r.slot_no||
+       !Object.hasOwn(statuses,d.status)||typeof d.can_close!=="boolean"||typeof d.can_retrieve!=="boolean"){
+      throw Object.assign(new Error("Invalid session"),{code:"RESPONSE"});
+    }
+    live=d;liveAt=performance.now();liveWall=Date.now();
+    if(r.status!==d.status){r.status=d.status;saveRecord(r);}
+    if(storageOK)notice("sessionNotice","");
+    else notice("sessionNotice","瀏覽器無法保存憑證，請勿關閉此頁並聯絡管理人員。","error");
+    if(d.status==="stored")next=12000;
+    if(["completed","cancelled","error"].includes(d.status))next=30000;
+    renderList();renderSession();
+  }catch(e){
+    if(gen===sessionGeneration){live=null;liveAt=0;notice("sessionNotice",errorText(e)+" 已暫停操作，可重新查詢。"+(!storageOK?" 憑證未能保存，請勿關閉此頁。":""),"error");renderSession();}
+    next=8000;
+  }finally{
+    querying=false;renderActions();schedulePoll(gen===sessionGeneration?next:0);
+  }
+}
+function setWriting(value){
+  if(value)sessionGeneration++; // 忽略先前未完成的狀態查詢
+  writing=value;renderList();renderSlots();renderSession();
+}
+async function openUmbrella(){
+  if($("openButton").disabled)return;
+  if(!storageProbe()){storageOK=false;notice("openNotice","此瀏覽器無法保存存傘憑證，請使用可儲存網站資料的瀏覽器。","error");renderSlots();return;}
+  const n=selectedSlot,token=qrToken;
+  if(!confirm("確認開啟 "+String(n).padStart(2,"0")+" 號傘位存傘？請站在傘架旁並確認手部遠離鎖具。"))return;
+  if(!qrValid()){ticking();return;}
+  setUnknownOpen(true); // 在送出指令前記錄未確認狀態；若頁面中斷，不自動再次開鎖
+  if(!storageOK){notice("openNotice","無法保存操作紀錄，未送出開鎖指令。","error");renderSlots();return;}
+  setWriting(true);notice("openNotice","正在建立存傘指令…");
+  try{
+    const d=await api("request-open",{token,slot_no:n});
+    if(d.device_id!==DEVICE_ID||d.slot_no!==n||!uuid.test(d.session_id)||!knownCredential.test(d.credential)){
+      throw Object.assign(new Error("Invalid credential response"),{code:"RESPONSE",ambiguous:true});
+    }
+    const record={session_id:d.session_id,credential:d.credential,slot_no:n,status:"opening",created:Date.now()};
+    const saved=saveRecord(record);
+    if(saved)setUnknownOpen(false);
+    selectedSession=record.session_id;live=null;liveAt=0;sessionGeneration++;
+    resetQr("已申請存傘","本次 QR Code 已使用，請至「我的雨傘」查看狀態。");
+    notice("openNotice",saved?"已建立存傘操作。":"存傘憑證未能寫入瀏覽器！請保持頁面開啟並聯絡管理人員。",saved?"success":"error");
+    $("myPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){
+    if(!e.ambiguous){
+      setUnknownOpen(false);
+      resetQr("未能建立存傘指令",errorText(e),"error");
+      notice("openNotice","請重新掃碼後再試。","error");
+    }else{
+      resetQr("存傘結果尚未確認","開鎖指令可能已被接受，請勿重複申請或操作傘架。","error");
+      notice("openNotice","請聯絡管理人員確認雲端指令及實體狀態後，才能解除本瀏覽器的未確認紀錄。","error");
+    }
+  }finally{setWriting(false);schedulePoll(0);}
+}
+async function sessionAction(action){
+  const btn=action==="close"?$("closeButton"):$("retrieveButton");
+  if(btn.disabled||!live||!selectedSession)return;
+  const r=records.get(selectedSession);
+  const message=action==="retrieve"?"確認開啟傘位取傘？請在傘架旁操作。":
+    (live.status==="waiting_retrieve"?"確認雨傘已取出、手部遠離鎖具，可以上鎖？":"確認雨傘已放妥、手部遠離鎖具，可以上鎖？");
+  if(!confirm(message))return;
+  if(writing||performance.now()-liveAt>=12000)return;
+  setWriting(true);notice("sessionNotice","正在送出指令，請勿重複操作。");
+  try{
+    await api(action==="close"?"request-close":"request-retrieve",{
+      session_id:r.session_id,credential:r.credential,...(action==="close"?{source:"phone"}:{})
+    });
+    notice("sessionNotice","指令已送出，等待雲端狀態更新。");
+  }catch(e){
+    notice("sessionNotice",errorText(e)+(e.ambiguous?" 指令可能已送出，請先確認狀態，不要重複操作。":""),"error");
+  }finally{
+    live=null;liveAt=0;setWriting(false);schedulePoll(0);
+  }
+}
+$("manualToggle").addEventListener("click",()=>{const hidden=!$("manualPanel").hidden;$("manualPanel").hidden=hidden;$("manualToggle").setAttribute("aria-expanded",String(!hidden));});
+$("verifyForm").addEventListener("submit",e=>{
   e.preventDefault();
-  try {
-    const p = parseToken($("token").value);
-    verify(p.device_id, p.token);
-  } catch (e) {
-    display("error", "格式錯誤", e.message);
-  }
+  try{const p=parseToken($("token").value);verify(p.device_id,p.token);}
+  catch{display("error","格式錯誤","請輸入 32 字元權杖或有效 QR Code 內容。");}
 });
-
-if (location.hash.length > 1) {
-  const params = new URLSearchParams(location.hash.slice(1));
-  const device_id = params.get("device_id") || "";
-  const token = params.get("token") || "";
-  if (device_id && token) {
-    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
-    verify(device_id, token);
-  }
+$("refreshSlots").addEventListener("click",()=>{if(qrValid())verify(DEVICE_ID,qrToken);});
+$("openButton").addEventListener("click",openUmbrella);
+$("closeButton").addEventListener("click",()=>sessionAction("close"));
+$("retrieveButton").addEventListener("click",()=>sessionAction("retrieve"));
+$("refreshSession").addEventListener("click",()=>schedulePoll(0));
+$("forgetButton").addEventListener("click",()=>{
+  if($("forgetButton").disabled||!confirm("這筆操作已結束，是否清除本手機的紀錄？"))return;
+  try{localStorage.removeItem(PREFIX+selectedSession);}catch{notice("sessionNotice","無法清除紀錄。","error");return;}
+  records.delete(selectedSession);selectedSession=null;live=null;sessionGeneration++;renderList();renderSession();
+  const next=[...records.values()].sort((a,b)=>b.created-a.created)[0];
+  if(next)selectSession(next.session_id);
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(pollTimer);liveAt=0;}else{ticking();schedulePoll(0);}});
+loadRecords();
+if(!storageOK)notice("openNotice","此瀏覽器無法保存存傘憑證，暫停新存傘。請使用一般模式及允許網站儲存。","error");
+if(unknownOpen)notice("openNotice","上次存傘申請未確認。請勿重新申請，聯絡管理人員確認資料與實體傘位後再處理。","error");
+renderList();renderSlots();renderSession();
+const recent=[...records.values()].sort((a,b)=>{
+  const finished=x=>["completed","cancelled"].includes(x.status)?1:0;
+  return finished(a)-finished(b)||b.created-a.created;
+})[0];
+if(recent)selectSession(recent.session_id);
+setInterval(ticking,250);
+const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
+const scanDevice=hash.get("device_id")||query.get("device_id");
+const scanToken=hash.get("token")||query.get("token");
+if(scanToken){
+  try{query.delete("device_id");query.delete("token");hash.delete("device_id");hash.delete("token");
+      history.replaceState(null,"",location.pathname+(query.size?"?"+query:"")+(hash.size?"#"+hash:""));}catch{}
+  verify(scanDevice||DEVICE_ID,scanToken);
 }
 </script>
 </body>
